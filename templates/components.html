@@ -1,0 +1,76 @@
+{% macro behaviour_tags(value) %}<span class="behaviour-tags" aria-label="Detected behaviours">{% for name in behaviour_names(value) %}<span class="badge neutral">{{ name }}</span>{% endfor %}</span>{% endmacro %}
+{% macro evidence(record) %}
+{% set image_url = snapshot_url(record.snapshot_path) %}
+{% if image_url %}<button type="button" class="evidence-preview" data-evidence-url="{{ image_url }}" data-evidence-description="{{ record.event_type }} · Person ID {{ record.tracking_id }} · {{ record.camera_source }} · {{ record.timestamp }}"><img src="{{ image_url }}" alt="{{ record.event_type }} evidence for Person ID {{ record.tracking_id }}" loading="lazy" data-evidence-image><span>Original Evidence</span></button>{% set enhanced_url = snapshot_url(record.snapshot_path, enhanced=true) %}{% if enhanced_url %}<button type="button" data-evidence-url="{{ enhanced_url }}" data-evidence-description="Enhanced viewing copy. Original evidence is authoritative; missing detail is not reconstructed.">Enhanced Evidence</button>{% endif %}{% else %}<span class="evidence-empty">No evidence</span>{% endif %}
+{% endmacro %}
+
+{% from "icons.html" import icon %}
+{% macro record_controls(kind) %}
+<div class="action-bar record-tools">
+  {% if kind == 'alerts' %}<label><input type="checkbox" data-select-all> Select All</label>{% endif %}
+  <button type="button" class="danger-button" data-delete-selected disabled>Delete Selected</button>
+  <button type="button" class="danger-button" data-delete-all disabled>Delete All</button>
+  <span data-selection-count aria-live="polite">0 selected</span>
+</div>
+<p class="inline-feedback" data-delete-feedback role="status">Delete All removes every stored {{ kind }} record, including records outside the displayed list or filters.{% if kind == 'events' %} This is master deletion: linked alerts, exclusive linked detections and owned evidence are removed. Unlinked detections and detections shared with surviving incidents are kept.{% else %} Only these {{ kind }} records are removed; incidents and evidence are kept.{% endif %}</p>
+{% endmacro %}
+{% macro summary() %}
+<section id="detections" class="summary-grid" aria-label="Stored SQLite detection and behaviour statistics">
+  <article class="metric"><div class="metric-top">Humans Detected<span class="metric-icon cyan">{{ icon('person') }}</span></div><strong id="person-detection-count">{{ statistics.person_count }}</strong><small>Saved person tracks · all time</small></article>
+  <article class="metric"><div class="metric-top">Vehicles Detected<span class="metric-icon blue">{{ icon('vehicle') }}</span></div><strong id="vehicle-detection-count">{{ statistics.vehicle_count }}</strong><small>Car, motorcycle, bus and truck tracks</small></article>
+  <article class="metric"><div class="metric-top">Abnormal Activities<span class="metric-icon amber">{{ icon('warning') }}</span></div><strong id="abnormal-activity-count">{{ statistics.abnormal_count }}</strong><small id="abnormal-activity-note">Stored incidents · all time</small></article>
+  <article class="metric"><div class="metric-top">Average Detection Confidence<span class="metric-icon violet">{{ icon('detection') }}</span></div><strong id="average-detection-confidence">{% if statistics.average_confidence is not none %}{{ '%.1f' | format(statistics.average_confidence * 100) }}<span>%</span>{% else %}N/A{% endif %}</strong><small>Latest 100 saved detections</small></article>
+</section>
+{% endmacro %}
+
+{% macro camera() %}
+<section id="live-view" class="panel camera-panel">
+          <div class="panel-heading"><div><h2>Live Camera Preview</h2><p>CAM 01 <span> / </span> {{ video.source }}</p></div><span class="badge neutral">PLACEHOLDER</span></div>
+          <div class="camera-stage"><div class="camera-corner top-left"></div><div class="camera-corner top-right"></div><div class="camera-corner bottom-left"></div><div class="camera-corner bottom-right"></div><div class="camera-label"><span class="hollow-dot"></span> CAM 01 — {{ video.source | upper }}</div><div class="camera-placeholder"><svg width="58" height="46" viewBox="0 0 58 46" fill="none" aria-hidden="true"><rect x="3" y="8" width="34" height="30" rx="6" stroke="currentColor" stroke-width="2"/><path d="m38 17 14-7v26l-14-7M13 18h13M13 25h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h3>Your live view starts here</h3><p>Open Live View to start the camera,<br>YOLO detection and behaviour monitoring.</p><span>OVERVIEW PLACEHOLDER · OPEN LIVE VIEW</span></div><span class="camera-resolution">LIVE VIDEO ON LIVE VIEW PAGE</span></div>
+          <div class="action-bar"><button id="start-camera">{{ icon('play') }}Open Live View</button><button id="stop-camera">{{ icon('stop') }}Preview Info</button><button id="fullscreen-camera">{{ icon('expand') }}Fullscreen</button></div><p id="camera-feedback" class="inline-feedback" role="status">This overview does not open a video stream. Use Live View for camera Start/Stop controls.</p><dl class="camera-info"><div><dt>Camera</dt><dd>CAM 01</dd></div><div><dt>Configured Source</dt><dd>{{ video.source }}</dd></div><div><dt>Source</dt><dd>{{ video.source }}</dd></div><div><dt>Resolution</dt><dd>—</dd></div><div><dt>FPS</dt><dd>—</dd></div></dl><div class="camera-footer"><span><i></i> Preview available on Live View</span><span>Source: {{ video.source }}</span></div>
+        </section>
+{% endmacro %}
+
+{% macro alerts() %}
+<section id="alerts" class="panel alerts-panel"{% if request.endpoint == 'alerts' %} data-record-collection="alerts" data-delete-url="{{ url_for('delete_records', collection='alerts') }}" data-delete-all-url="{{ url_for('delete_all_records', collection='alerts') }}"{% endif %}>
+  <div class="panel-heading"><div><h2>{{ 'Recent Alerts' if request.endpoint == 'dashboard' else 'Alerts' }} <span class="count" id="real-alert-count" aria-label="New alerts">{{ alert_summary.new_count if alert_summary is not none else '—' }}</span></h2><p>{{ 'Latest 5' if request.endpoint == 'dashboard' else 'Latest 100' }} saved alerts · Malaysia time</p></div><span class="sample-label">SQLITE</span></div>
+  {% if request.endpoint == 'alerts' %}{{ record_controls('alerts') }}{% endif %}
+  <div id="real-alert-list" data-alert-limit="{{ 5 if request.endpoint == 'dashboard' else 100 }}">
+  {% for record in alert_records %}
+    <article class="alert-item" data-severity="{{ record.severity | lower }}">
+      {% if request.endpoint == 'alerts' %}<label class="record-select-control"><input type="checkbox" data-record-select value="{{ record.id }}" aria-label="Select alert {{ record.id }}"></label>{% endif %}
+      <span class="alert-symbol {{ 'red' if record.severity == 'High' else 'amber' if record.severity == 'Medium' else 'blue' }}" aria-hidden="true">{{ '⌖' if 'Intrusion' in behaviour_names(record.event_type) else '◷' if 'Loitering' in behaviour_names(record.event_type) else '↝' }}</span>
+      <div><h3>Track {{ record.tracking_id }} · Incident</h3>{{ behaviour_tags(record.event_type) }}<p>{{ record.message }}</p><div class="alert-meta">Person ID {{ record.tracking_id }} · {{ record.camera_source }} · {{ record.timestamp[:10] }} {{ record.timestamp[11:19] }} MYT</div>
+      {{ evidence(record) }}
+      <div class="alert-actions"><span class="badge severity-{{ record.severity | lower }}">{{ record.severity }}</span><span class="badge {{ 'status-normal' if record.status == 'Reviewed' else 'status-new' }}">{{ record.status }}</span><button type="button" data-alert-detail="{{ record.id }}">View Details</button><button type="button" data-alert-review="{{ record.id }}" {% if record.status == 'Reviewed' %}disabled{% endif %}>{{ 'Reviewed' if record.status == 'Reviewed' else 'Mark as Reviewed' }}</button></div></div>
+    </article>
+  {% else %}<p class="inline-feedback">{{ 'Alerts unavailable while storage is offline.' if alert_summary is none else 'No records available.' if request.endpoint == 'alerts' else 'No alerts recorded yet.' }}</p>{% endfor %}
+  </div>
+  <p id="alerts-feedback" class="inline-feedback" role="status">Stored alerts refresh every five seconds.</p>
+  <a class="text-button alerts-link" href="{{ url_for('history') }}">View event history <span aria-hidden="true">↗</span></a>
+</section>
+{% endmacro %}
+
+{% macro history() %}
+<section id="event-history" class="panel history-panel" data-stored-records>
+  <div class="panel-heading"><div><h2>Event History</h2><p>Latest 20 stored incidents · Malaysia time</p></div><div class="history-controls"><label>Search events<input data-record-search type="search" placeholder="Camera, ID, severity, status…"></label><label class="filter-label">Event type<select data-record-filter><option value="all">All events</option>{% for name in ['Intrusion','Loitering','Unusual Movement'] %}<option>{{ name }}</option>{% endfor %}</select></label></div></div>
+  <div class="table-scroll"><table><caption class="sr-only">Stored behaviour-event history</caption><thead><tr><th>Date</th><th>Time / Zone</th><th>Camera</th><th>Event Type</th><th>Severity</th><th>Detected Object</th><th>Confidence</th><th>Status</th><th>Snapshot</th></tr></thead><tbody>
+  {% for record in overview_events %}<tr data-record-kind="{{ record.event_type }}"><td>{{ record.timestamp[:10] }}</td><td>{{ record.timestamp[11:19] }} MYT</td><td>{{ record.camera_source }}</td><td class="event-name">{{ behaviour_tags(record.event_type) }}</td><td><span class="badge severity-{{ record.severity | lower }}">{{ record.severity }}</span></td><td>Person ID {{ record.tracking_id }}</td><td>{{ '%.1f%%' | format(record.confidence * 100) if record.confidence is not none else 'N/A' }}</td><td><span class="badge {{ 'status-normal' if record.status == 'Reviewed' else 'status-new' }}">{{ record.status }}</span></td><td>{{ evidence(record) }}</td></tr>{% endfor %}
+  <tr data-record-empty {% if overview_events %}hidden{% endif %}><td colspan="9">{{ 'Records unavailable while database is offline.' if overview_error else 'No matching behaviour events.' if overview_events else 'No behaviour events recorded yet.' }}</td></tr>
+  </tbody></table></div><div class="table-footer"><span data-record-count aria-live="polite">{{ overview_events | length }} stored records loaded</span><a class="text-button" href="{{ url_for('history') }}">View full event history ↗</a></div>
+</section>
+{% endmacro %}
+
+{% macro simulator() %}
+<div id="stored-overview" class="panel simulator"><p class="eyebrow">STORED ACTIVITY</p><h2>Behaviour event totals</h2><p>Intrusion: {{ statistics.intrusion_count }} · Loitering: {{ statistics.loitering_count }} · Unusual Movement: {{ statistics.movement_count }}</p><p>Counts represent saved track observations and behaviour events, not unique people. A camera restart or new tracking ID can create another saved observation.</p><div class="action-bar"><button type="button" data-refresh-records>Refresh Stored Data</button></div><p>Cards, chart and history update on page refresh. Real alerts continue to refresh every five seconds.</p></div>
+{% endmacro %}
+
+{% macro chart() %}
+<div id="activity-panel" class="panel activity-panel"><div class="panel-heading"><div><h2>Detection Activity</h2><p>Stored detections and behaviour events · last six hourly buckets · {{ activity.timezone }}</p></div></div>
+{% if not activity.available %}<p class="inline-feedback" role="status">Activity data is unavailable. Shown zeros are fallback values.</p>{% elif not activity.has_data %}<p class="inline-feedback">No activity recorded in these six hours.</p>{% endif %}
+<div class="chart-legend"><span class="humans">Humans</span><span class="vehicles">Vehicles</span><span class="abnormal">Abnormal Events</span></div><div id="activity-chart" class="activity-chart" data-stored-activity="{{ activity.hours | tojson | forceescape }}" role="img" aria-label="Stored detection activity over six hours. Exact counts are below."></div><details class="chart-data"><summary>View chart values</summary><div class="table-scroll"><table><thead><tr><th>Hour (MYT)</th><th>Humans</th><th>Vehicles</th><th>Abnormal</th></tr></thead><tbody id="activity-values">{% for hour in activity.hours %}<tr><td>{{ hour.hour }}</td><td>{{ hour.humans }}</td><td>{{ hour.vehicles }}</td><td>{{ hour.abnormal }}</td></tr>{% endfor %}</tbody></table></div></details></div>
+{% endmacro %}
+
+{% macro status() %}
+<section id="system-status" class="panel status-panel"><div><h2>System Status</h2><p>Flask Server</p><small id="server-status" class="status-reading" role="status">Checking…</small></div><div class="service"><span class="service-icon">▣</span><div>Camera<small id="camera-status">Checking…</small></div></div><div class="service"><span class="service-icon">{{ icon('detection') }}</span><div>AI Engine<small id="ai-status">Checking…</small></div></div><div class="service"><span class="service-icon">▤</span><div>Database<small id="database-status">Checking…</small></div></div><div class="service"><span class="service-icon">♧</span><div>Alert System<small id="alerts-status">Checking…</small></div></div></section>
+{% endmacro %}

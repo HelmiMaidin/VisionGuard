@@ -1,0 +1,75 @@
+{% from "icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VisionGuard FYP surveillance prototype with local detection and behaviour-event storage.">
+  <title>VisionGuard</title>
+  <script src="{{ url_for('static', filename='js/browser_compat.js', v='1') }}"></script>
+  <script src="{{ url_for('static', filename='js/script.js', v='themes-1') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='tracking-1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='mobile-prep-1') }}">
+  {% if request.endpoint == 'settings' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mobile_pairing.css', v='qr-pairing-5') }}">{% endif %}
+  <script src="{{ url_for('static', filename='js/dashboard.js', v='baseline-1') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/enhancements.js', v='stored-data-1') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/ui.js', v='tracking-1') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/evidence.js', v='evidence-14') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/alerts.js', v='mobile-prep-1') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/record_deletion.js', v='master-delete-1') }}" defer></script>
+</head>
+<body data-real-alert-system data-alert-api="{{ url_for('alerts_api') }}" data-alert-poll-interval="{{ alert_poll_interval }}" data-alert-cursor="{{ alert_summary.latest_id if alert_summary is not none else '' }}">
+  <a class="skip-link" href="#dashboard">Skip to main content</a>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">{{ icon('shield') }}</span><span>VisionGuard<small>INTELLIGENT SURVEILLANCE</small></span></a>
+    <p class="nav-caption">WORKSPACE</p>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" title="Dashboard" class="nav-link{% if request.endpoint == 'dashboard' %} active{% endif %}"{% if request.endpoint == 'dashboard' %} aria-current="page"{% endif %}>{{ icon('dashboard') }}Dashboard</a>
+      <a href="{{ url_for('live') }}" title="Live View" class="nav-link{% if request.endpoint == 'live' %} active{% endif %}"{% if request.endpoint == 'live' %} aria-current="page"{% endif %}>{{ icon('camera') }}Live View</a>
+      <a href="{{ url_for('detections') }}" title="Detections" class="nav-link{% if request.endpoint == 'detections' %} active{% endif %}"{% if request.endpoint == 'detections' %} aria-current="page"{% endif %}>{{ icon('detection') }}Detections</a>
+      <a href="{{ url_for('alerts') }}" title="Alerts" class="nav-link{% if request.endpoint == 'alerts' %} active{% endif %}"{% if request.endpoint == 'alerts' %} aria-current="page"{% endif %}>{{ icon('bell') }}Alerts <b id="alert-sidebar-count" aria-label="New alerts">{{ alert_summary.new_count if alert_summary is not none else '—' }}</b></a>
+      <a href="{{ url_for('history') }}" title="Event History" class="nav-link{% if request.endpoint == 'history' %} active{% endif %}"{% if request.endpoint == 'history' %} aria-current="page"{% endif %}>{{ icon('history') }}Event History</a>
+      <a href="{{ url_for('reports') }}" title="Reports" class="nav-link{% if request.endpoint == 'reports' %} active{% endif %}"{% if request.endpoint == 'reports' %} aria-current="page"{% endif %}>{{ icon('reports') }}Reports</a>
+    </nav>
+    <p class="nav-caption">MANAGEMENT</p>
+    <nav>
+      <a href="{{ url_for('settings') }}" title="Settings" class="nav-link{% if request.endpoint == 'settings' %} active{% endif %}"{% if request.endpoint == 'settings' %} aria-current="page"{% endif %}>{{ icon('settings') }}Settings</a>
+      <a href="{{ url_for('users') }}" title="User Management" class="nav-link{% if request.endpoint == 'users' %} active{% endif %}"{% if request.endpoint == 'users' %} aria-current="page"{% endif %}>{{ icon('users') }}User Management</a>
+    </nav>
+    <div class="sidebar-bottom"><span class="prototype-dot"></span> Local surveillance workspace<small>Final Year Project · 2026</small></div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="header-identity"><strong class="header-title">VisionGuard<span> / CONTROL CENTER</span></strong><div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-page">{{ page_name }}</strong></div></div>
+      <div class="header-clock"><div class="date-label">LOCAL TIME <span id="clock-zone"></span><strong id="local-date"></strong><strong id="local-time"></strong><small id="system-uptime" title="Time since this dashboard tab opened; not camera or server uptime.">Dashboard Uptime: 00:00:00</small></div></div>
+      <div class="topbar-right"><span id="header-system-status" class="system-pill" role="status" title="Flask server responsiveness; camera and AI states are shown separately."><span class="status-dot"></span><span id="header-system-label">Checking server</span></span><span class="demo-pill">FYP PROTOTYPE</span><button id="theme-toggle" type="button" aria-label="Light mode" aria-pressed="false" title="Switch to light mode"><span class="theme-dark-icon">{{ icon('moon') }}</span><span class="theme-light-icon">{{ icon('sun') }}</span><span id="theme-label" aria-live="polite">Dark</span></button><a class="notification-link" href="{{ url_for('alerts') }}" aria-label="Open alerts" title="Open alerts">{{ icon('bell') }}</a><span class="avatar" aria-label="Demo user">VG</span></div>
+    </header>
+    <main id="dashboard" tabindex="-1">
+      <div class="page-heading"><div><p class="eyebrow">MONITOR. DETECT. RESPOND.</p><h1 id="page-title">{{ page_heading }}</h1><p id="page-subtitle">{{ page_subtitle }}</p></div></div>
+      <p id="alert-service-feedback" class="inline-feedback" role="status" hidden></p>
+      <div class="demo-notice"><span class="notice-icon" aria-hidden="true">i</span><span><strong>Local surveillance prototype</strong> — Dashboard statistics, activity chart, Detections, Event History, Alerts and Reports use stored SQLite data. Refresh pages for updated cards and tables; alerts refresh every five seconds. Counts represent saved track observations, not unique people. Live View controls the camera and behaviour monitoring. Settings are saved in SQLite and control processing. User Management remains a front-end demonstration; report export is not connected. The Android prototype supports pairing, status, incidents, FCM notifications, remote settings and QR pairing. iOS runtime verification is on hold.</span></div>
+
+      {% block content %}{% endblock %}
+      <footer class="page-footer"><span>VisionGuard <span> / </span> Lightweight AI Surveillance</span><span>FYP prototype · Person & vehicle detection</span></footer>
+    </main>
+  </div>
+  <dialog id="snapshot-dialog"><div class="dialog-heading"><h2>Snapshot preview</h2><button id="close-snapshot" aria-label="Close snapshot">×</button></div><div class="snapshot-placeholder"><span class="evidence-empty">No evidence</span></div><p id="snapshot-description"></p></dialog>
+  <dialog id="details-dialog"><div class="dialog-heading"><h2>Incident Details</h2><button data-close="details-dialog" aria-label="Close alert details">×</button></div><div id="alert-details"></div><button id="incident-snapshot" disabled class="snapshot-placeholder snapshot-action"><strong>No evidence</strong></button><p id="incident-source-note">Saved local behaviour alert · review status is stored in SQLite.</p></dialog>
+  <dialog id="user-dialog"><div class="dialog-heading"><h2 id="user-dialog-title">Add Demo User</h2><button data-close="user-dialog" aria-label="Close user form">×</button></div><form id="user-form" class="settings-form"><label>Username<input name="username" maxlength="40" pattern="[A-Za-z0-9_.-]+" title="Use letters, numbers, underscores, dots, or hyphens." required></label><label>Role<select name="role"><option>Admin</option><option>Viewer</option></select></label><label>Status<select name="status"><option>Active</option><option>Inactive</option></select></label><p id="user-error" role="alert"></p><div class="action-bar"><button type="submit">Save User</button><button type="button" data-close="user-dialog">Cancel</button></div></form></dialog>
+  <dialog id="delete-dialog"><h2>Delete demo user?</h2><p id="delete-description"></p><div class="action-bar"><button id="confirm-delete">Delete User</button><button data-close="delete-dialog">Cancel</button></div></dialog>
+  <dialog id="record-delete-dialog" aria-labelledby="record-delete-title" aria-describedby="record-delete-description">
+    <h2 id="record-delete-title">Delete selected records?</h2>
+    <p id="record-delete-description"></p>
+    <label id="record-delete-all-check" class="record-confirm-check" hidden><input id="record-delete-confirmation" type="checkbox"> I understand that all records in this collection will be permanently deleted.</label>
+    <p id="record-delete-error" role="alert"></p>
+    <div class="action-bar"><button type="button" id="record-delete-cancel" autofocus>Cancel</button><button type="button" id="record-delete-confirm" class="danger-button">Delete</button></div>
+  </dialog>
+  <div id="security-toasts" class="security-toasts" aria-label="Security notifications"></div>
+  <p id="app-feedback" class="app-feedback" role="status" hidden></p>
+  <div id="page-transition" class="page-transition" role="status" aria-live="polite" aria-label="Opening VisionGuard page" hidden>
+    <div class="transition-brand"><span class="transition-shield">{{ icon('shield') }}</span><strong>VisionGuard</strong><span>OPENING WORKSPACE</span><div class="transition-scan" aria-hidden="true"></div><span class="transition-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

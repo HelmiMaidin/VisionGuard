@@ -1,0 +1,28 @@
+<section id="mobile-pairing" class="panel mobile-pairing"
+  data-list-url="{{ url_for('mobile_pairing.devices') }}"
+  data-generate-url="{{ url_for('mobile_pairing.generate') }}"
+  data-revoke-template="{{ url_for('mobile_pairing.revoke', device_id='DEVICE_ID') }}">
+  <h2>Mobile App Connection</h2>
+  <p>Pair the official VisionGuard app using a temporary QR invitation or manual code.</p>
+  <p><strong>VisionGuard System:</strong> <span id="pairing-system-name">Loading…</span></p>
+  <p><strong>Connection Status:</strong> <span id="pairing-device-count">Checking registered devices…</span></p>
+  <label for="pairing-lan-address">Laptop LAN address for QR pairing</label>
+  <input id="pairing-lan-address" type="url" maxlength="512" autocomplete="off"
+    placeholder="http://192.168.1.20:5050" aria-describedby="pairing-address-help">
+  <p id="pairing-address-help">Use the private LAN IP and explicit port printed by Flask. Leave blank for manual-code pairing only. HTTP is trusted-LAN debug testing only.</p>
+  <div class="action-bar">
+    <button type="button" id="generate-pairing-code" disabled>Generate Pairing Code</button>
+    <button type="button" id="refresh-paired-devices">Refresh Paired Devices</button>
+  </div>
+  <div id="pairing-code-panel" class="pairing-code-panel" hidden>
+    <p>Pairing Code</p><output id="pairing-code" aria-label="Temporary pairing code"></output>
+    <img id="pairing-qr" width="280" height="280" alt="Temporary single-use VisionGuard pairing QR" hidden>
+    <p id="pairing-qr-feedback" role="status"></p>
+    <p id="pairing-expiry" role="status">Expires in 5 minutes</p>
+    <p>Temporary and single-use: one phone per invitation. Generating another code replaces the previous unused invitation. Scan with the app, or enter this code and the laptop address manually.</p>
+  </div>
+  <h3>Paired Devices</h3>
+  <p>Active means authorized to connect, not proof the phone is currently online. Use Refresh to update last-seen information.</p>
+  <div id="paired-device-list" class="paired-device-list"></div>
+  <p id="mobile-pairing-feedback" role="status" aria-live="polite">Loading mobile connection setup…</p>
+</section>

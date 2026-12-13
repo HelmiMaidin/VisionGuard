@@ -1,0 +1,14 @@
+/* Settings-only addition; shares the existing dark/light theme variables. */
+.mobile-pairing { margin-top: 0; margin-bottom: 24px; padding: 28px; scroll-margin-top: 24px; }
+.mobile-pairing > h2 { font-size: 23px; margin-bottom: 12px; }
+.mobile-pairing > p { line-height: 1.7; }
+@media (max-width: 650px) { .mobile-pairing { padding: 22px; } }
+.pairing-code-panel { margin: 18px 0; padding: 18px; border: 1px solid var(--accent); border-radius: 14px; background: var(--glass); }
+#pairing-code { display: block; color: var(--text); font: 600 clamp(22px, 4vw, 34px) ui-monospace, monospace; letter-spacing: .08em; overflow-wrap: anywhere; }
+#pairing-qr { display: block; max-width: 100%; height: auto; background: #fff; margin: 18px 0; border-radius: 6px; }
+#pairing-qr[hidden] { display: none; }
+#pairing-lan-address { display: block; width: min(100%, 540px); margin: 10px 0; }
+.paired-device-list { display: grid; gap: 12px; }
+.paired-device { padding: 16px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass); }
+.paired-device h4 { margin: 0 0 10px; overflow-wrap: anywhere; }
+.paired-device p { margin: 6px 0; }

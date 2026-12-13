@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "components.html" import record_controls %}
+{% block content %}
+<section class="panel history-panel" data-stored-records data-record-collection="detections" data-delete-url="{{ url_for('delete_records', collection='detections') }}" data-delete-all-url="{{ url_for('delete_all_records', collection='detections') }}">
+  <div class="panel-heading"><div><h2>Detection Records</h2><p>Latest 500 stored detections · first observation per track per camera session</p></div><div class="history-controls"><label>Search detections<input data-record-search type="search" placeholder="Object, tracking ID, camera…"></label><label>Filter<select data-record-filter><option value="all">All</option><option>Person</option><option>Vehicle</option></select></label></div></div>
+  {{ record_controls('detections') }}
+  {% if storage.database == 'error' %}<p class="inline-feedback" role="alert">Stored detections could not be loaded. Database unavailable: {{ storage.database_message }}</p>{% endif %}
+  <div class="table-scroll"><table><thead><tr><th><label><input type="checkbox" data-select-all> Select All</label></th><th>Object</th><th>Category</th><th>Tracking ID</th><th>Confidence</th><th>Date</th><th>Time (MYT)</th><th>Camera Source</th></tr></thead><tbody>
+  {% for record in records %}<tr data-record-kind="{{ 'Person' if record.object_class == 'person' else 'Vehicle' }}"><td><input type="checkbox" data-record-select value="{{ record.id }}" aria-label="Select detection {{ record.id }}"></td><td>{{ record.object_class | title }}</td><td>{{ 'Person' if record.object_class == 'person' else 'Vehicle' }}</td><td>{{ record.tracking_id }}</td><td>{{ '%.1f%%' | format(record.confidence * 100) }}</td><td>{{ record.timestamp[:10] }}</td><td>{{ record.timestamp[11:19] }} MYT</td><td>{{ record.camera_source }}</td></tr>{% endfor %}
+  <tr data-record-empty {% if records %}hidden{% endif %}><td colspan="8">{{ 'Records unavailable while database is offline.' if storage.database == 'error' else 'No matching detections.' if records else 'No records available.' }}</td></tr>
+  </tbody></table></div><div class="table-footer"><span data-record-count aria-live="polite">{{ records | length }} stored records loaded</span><span>SQLite · no per-frame detection logging</span></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/records.js', v='incidents-1') }}" defer></script>{% endblock %}

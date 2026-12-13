@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "components.html" import evidence, behaviour_tags %}
+{% block content %}
+<section id="reports-page">
+  <form class="panel report-filters" id="report-filter-form" action="{{ url_for('reports') }}" method="get">
+    <label for="report-period">Report period<select id="report-period" name="period">{% for value, label in periods.items() %}<option value="{{ value }}"{% if report.period == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button id="generate-report" type="submit">Generate Report</button>
+    <p id="report-feedback">{{ report.label }}{% if report.start %} · {{ report.start }} to {{ report.end }} inclusive{% endif %} · {{ report.timezone }}. Generate again to refresh stored data.</p>
+  </form>
+  {% if not report.available %}<p class="inline-feedback" role="alert">Report storage is temporarily unavailable. Counts below are fallback zeros; confidence is N/A. Refresh to retry.</p>
+  {% elif not report.has_data %}<p class="inline-feedback" role="status">No report data available for this period.</p>{% endif %}
+  {% set stats = report.summary %}
+  <div class="summary-grid" id="report-summary">
+  {% for label, count in [('Total Person Detections',stats.person_count),('Total Vehicle Detections',stats.vehicle_count),('Total Incidents',stats.abnormal_count),('Total Intrusions',stats.intrusion_count),('Total Loitering Events',stats.loitering_count),('Total Unusual Movement Events',stats.movement_count),('Total Alerts',stats.alert_count),('New Alerts',stats.new_count)] %}
+    <article class="metric"><div class="metric-top">{{ label }}</div><strong>{{ count }}</strong><small>Stored records · {{ report.label }}</small></article>
+  {% endfor %}
+    <article class="metric"><div class="metric-top">Average Detection Confidence</div><strong>{% if stats.average_confidence is not none %}{{ '%.1f' | format(stats.average_confidence * 100) }}<span>%</span>{% else %}N/A{% endif %}</strong><small>All valid detection scores in this period</small></article>
+  </div>
+  <p class="inline-feedback">Detections count saved tracks, not frames or unique people. All Time counts use the same rules as Dashboard. Dashboard confidence uses its latest 100 saved detections; Reports averages all valid scores in the selected period. The sidebar alert badge always shows the all-time New count.</p>
+  <p class="inline-feedback">Incident totals count each combined incident once. Behaviour totals count incidents containing each behaviour, so their sum may exceed the incident total.</p>
+  <div class="enhancement-grid">
+    <section class="panel" aria-labelledby="report-behaviour-title">
+      <div class="panel-heading"><div><h2 id="report-behaviour-title">Behaviour Summary</h2><p>Stored behaviour events · {{ report.label }}</p></div></div>
+      <div class="report-bars" data-report-bars>
+      {% for label, count in report.events.items() %}<div class="report-bar-row" data-count="{{ count }}"><div class="report-bar-label"><span>{{ label }}</span><strong>{{ count }}</strong></div><div class="report-bar-track" aria-hidden="true"><span class="report-bar-fill report-event-{{ loop.index }}"></span></div></div>{% endfor %}
+      </div>
+      {% if report.available and not stats.abnormal_count %}<p class="inline-feedback">No behaviour events in this period.</p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="report-severity-title">
+      <div class="panel-heading"><div><h2 id="report-severity-title">Alert Severity</h2><p>Severity saved with each alert · {{ report.label }}</p></div></div>
+      <div class="report-bars" data-report-bars>
+      {% for label, count in report.severity.items() %}<div class="report-bar-row" data-count="{{ count }}"><div class="report-bar-label"><span>{{ label }}</span><strong>{{ count }}</strong></div><div class="report-bar-track" aria-hidden="true"><span class="report-bar-fill report-severity-{{ label | lower }}"></span></div></div>{% endfor %}
+      </div>
+      {% if report.available and not stats.alert_count %}<p class="inline-feedback">No alerts in this period.</p>{% endif %}
+    </section>
+  </div>
+  <section class="panel report-trend" aria-labelledby="report-trend-title">
+    <div class="panel-heading"><div><h2 id="report-trend-title">Detection / Event Trend</h2><p>Daily totals · {{ report.timezone }}{% if report.period == 'all' %} · days with stored activity{% endif %}</p></div></div>
+    <div class="chart-legend"><span class="humans">Detections</span><span class="abnormal">Behaviour Events</span></div>
+    {% if report.has_data and report.trend %}<div class="report-trend-scroll"><div id="report-trend-chart" class="report-trend-columns" data-trend="{{ report.trend | tojson | forceescape }}" role="img" aria-label="Daily detections and behaviour events. Exact values are in the table below."></div></div>{% else %}<p class="inline-feedback">No detection or event trend to display.</p>{% endif %}
+    <details class="chart-data"><summary>View daily chart values</summary><div class="table-scroll"><table><thead><tr><th>Date (MYT)</th><th>Detections</th><th>Behaviour Events</th></tr></thead><tbody>{% for day in report.trend %}<tr><td>{{ day.day }}</td><td>{{ day.detections }}</td><td>{{ day.events }}</td></tr>{% else %}<tr><td colspan="3">No report data available for this period.</td></tr>{% endfor %}</tbody></table></div></details>
+  </section>
+  <section class="panel history-panel" aria-labelledby="report-incidents-title">
+    <div class="panel-heading"><div><h2 id="report-incidents-title">Recent Incidents</h2><p>Latest 20 incidents in {{ report.label }} · Malaysia time</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Date / Time (MYT)</th><th>Event Type</th><th>Tracking ID</th><th>Camera Source</th><th>Severity</th><th>Status</th><th>Evidence</th></tr></thead><tbody>
+    {% for record in report.recent_incidents %}<tr><td>{{ record.timestamp[:10] }} {{ record.timestamp[11:19] }}</td><td>{{ behaviour_tags(record.event_type) }}</td><td>{{ record.tracking_id }}</td><td>{{ record.camera_source }}</td><td><span class="badge severity-{{ record.severity | lower }}">{{ record.severity }}</span></td><td><span class="badge {{ 'status-normal' if record.status == 'Reviewed' else 'status-new' }}">{{ record.status }}</span></td><td>{{ evidence(record) }}</td></tr>
+    {% else %}<tr><td colspan="7">{{ 'Recent incidents unavailable while storage is offline.' if not report.available else 'No incidents recorded for this period.' }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports.js', v='evidence-14') }}" defer></script>{% endblock %}

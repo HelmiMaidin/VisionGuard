@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% import "components.html" as ui with context %}
+{% block content %}
+<section id="users-page" class="panel history-panel"><div class="panel-heading"><div><h2>User Management</h2><p>Demo records only. No login or permissions are implemented.</p></div><button id="add-user">Add User</button></div><div class="table-scroll"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="user-rows"></tbody></table></div><p id="user-feedback" class="inline-feedback" role="status"></p></section>
+{% endblock %}

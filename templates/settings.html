@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+{% include 'mobile_pairing.html' %}
+<section id="settings-page" class="panel section-preview">
+  <h2>VisionGuard Settings</h2>
+  <p>Saved in SQLite and kept after restarting Flask. Changes apply to ongoing processing; camera and monitoring remain under your control.</p>
+  <form id="settings-form" class="settings-form" data-api="{{ url_for('application_settings') }}">
+    <fieldset id="settings-fields" disabled>
+      <legend>AI Detection Settings</legend>
+      <label>Detection Confidence Threshold
+        <input name="detection_confidence" type="number" min="0.10" max="0.95" step="any" required aria-describedby="confidence-help">
+      </label>
+      <p id="confidence-help">Minimum confidence required to accept a person or vehicle detection. Allowed range: 0.10–0.95.</p>
+      <h3>Behaviour Settings</h3>
+      <label>Loitering Threshold (seconds)
+        <input name="loitering_threshold" type="number" min="1" max="3600" step="any" required aria-describedby="loitering-help">
+      </label>
+      <p id="loitering-help">1–3600 seconds inside the saved restricted zone. Existing dwell time is preserved; previously recorded events are unchanged.</p>
+      <label>Unusual Movement Threshold (pixels/second)
+        <input name="unusual_movement_threshold" type="number" min="1" max="10000" step="any" required aria-describedby="movement-help">
+      </label>
+      <p id="movement-help">Higher = less sensitive; lower = more sensitive. Uses movement across the processed image, not physical speed. Three consecutive fast readings are still required.</p>
+      <h3>Camera / Image Processing</h3>
+      <label>Low-Light Enhancement
+        <select name="low_light_mode"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select>
+      </label>
+      <p>Auto uses the existing brightness detection. A normal webcam cannot see in complete darkness. Camera selection and restricted zones are configured in <a href="{{ url_for('live') }}">Live View</a>.</p>
+      <h3>Mobile Notifications</h3>
+      <p>Paired phones manage Notifications, Sound and Vibration in the mobile app's Settings tab. Delivery follows each phone's subscription and operating-system permissions.</p>
+      <div class="action-bar"><button type="submit" id="save-settings">Save Settings</button></div>
+    </fieldset>
+    <p id="settings-feedback" role="status" aria-live="polite">Loading saved settings…</p>
+    <button type="button" id="reload-settings">Reload Saved Settings</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/mobile_pairing.js', v='qr-pairing-5') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js') }}?v=remote-settings-4" defer></script>
+{% endblock %}

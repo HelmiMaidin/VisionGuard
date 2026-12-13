@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block content %}
+<div class="single-panel">
+  <section id="sample-video-panel" class="panel camera-panel" data-cameras-url="{{ url_for('list_cameras') }}" data-stop-url="{{ url_for('stop_video') }}" data-source-revision="{{ video.source_revision }}" data-source-name="{{ video.source }}" data-file-source="{{ 'true' if video.source == 'Sample Video' else 'false' }}" data-feed-url="{{ url_for('video_feed') }}" data-status-poll-interval="{{ video_status_poll_interval }}" data-status-url="{{ url_for('video_status') }}" data-start-url="{{ url_for('start_camera') }}" data-low-light-url="{{ url_for('set_low_light') }}" data-zone-state="{{ zone_state | tojson | forceescape }}" data-zone-url="{{ url_for('save_zone') }}" data-zone-setup-url="{{ url_for('setup_zone') }}" data-monitor-start-url="{{ url_for('start_monitoring') }}" data-monitor-stop-url="{{ url_for('stop_monitoring') }}">
+    <div class="panel-heading"><div><h2 id="live-camera-heading">Live View · {{ video.source }}</h2><p id="camera-source-description">CAM 01 / {{ video.source }}</p></div><span class="video-badges"><span id="live-indicator" class="live-indicator">READY</span><span id="video-source-badge" class="badge neutral">{{ video.source | upper }} · YOLOv8</span></span></div>
+    <div class="action-bar camera-source-controls"><label for="camera-source">Camera Source</label><select id="camera-source" aria-describedby="camera-selection-feedback"><option value="">Select Camera</option></select><button id="refresh-cameras" type="button">Refresh Cameras</button></div>
+    <p id="camera-selection-feedback" class="inline-feedback" role="status">Searching for cameras…</p>
+    <div class="camera-stage sample-video-stage" data-camera-label="CAM 01 / {{ video.source | upper }}">
+      <img id="sample-video-feed" class="sample-video-feed" alt="Live video streamed through OpenCV with YOLOv8 detection" hidden>
+      <canvas id="zone-canvas" aria-label="Draw a restricted rectangle by dragging on the camera preview" hidden></canvas>
+      <div id="sample-video-placeholder" class="camera-placeholder"><h3>YOLOv8 · {{ video.source }}</h3><p>Select a camera, then press Start Camera for a preview.<br>Allow camera access if macOS asks. YOLOv8 + BoT-SORT add boxes, IDs, and confidence scores.</p><span>PERSON · CAR · MOTORCYCLE · BUS · TRUCK</span></div>
+    </div>
+    <div class="action-bar"><button id="start-video" aria-pressed="false">{{ icon('play') }}Start Camera</button><button id="stop-video">{{ icon('stop') }}Stop Camera</button><button id="fullscreen-camera">{{ icon('expand') }}Fullscreen</button></div>
+    <div class="action-bar zone-controls"><button id="set-zone" type="button">Set Restricted Zone</button><button id="save-zone" type="button" disabled>Save Zone</button><button id="clear-zone" type="button">Clear Zone</button><button id="start-monitoring" type="button">Start Monitoring</button><button id="stop-monitoring" type="button" disabled>Stop Monitoring</button></div>
+    <p id="zone-feedback" class="inline-feedback" role="status">Start Camera for a preview, then Set Restricted Zone → draw → Save Zone → Start Monitoring.</p>
+    <div class="action-bar low-light-controls"><label for="low-light-mode">Low-Light Mode</label><select id="low-light-mode" aria-describedby="low-light-feedback">{% for mode in ['auto', 'on', 'off'] %}<option value="{{ mode }}"{% if low_light.low_light_mode == mode %} selected{% endif %}>{{ mode | title }}</option>{% endfor %}</select></div>
+    <p id="low-light-feedback" class="inline-feedback" role="status">{{ low_light.low_light_message or 'Optional dim-light enhancement before YOLO. A normal webcam cannot see in complete darkness.' }}</p>
+    <p id="video-feedback" class="inline-feedback" role="status">{{ video.message }}</p>
+    <p class="inline-feedback">Select a camera → Start Camera → Set Restricted Zone → Save Zone → Start Monitoring. Stop Camera before switching or refreshing devices.</p>
+    <dl class="camera-info">
+      <div><dt>Camera</dt><dd>CAM 01</dd></div>
+      <div><dt>Video Source</dt><dd id="video-source-name">{{ video.source }}</dd></div>
+      <div><dt>Camera Status</dt><dd id="video-camera-status">{{ 'Connected' if video.camera == 'connected' else 'Waiting' if video.camera == 'waiting' else 'Not Connected' }}</dd></div>
+      <div><dt>Video Status</dt><dd id="video-playback-status">Stopped</dd></div>
+      <div><dt>AI Engine</dt><dd id="video-ai-status">Not Started</dd></div>
+      <div><dt>Tracking</dt><dd id="video-tracking-status">Not Started</dd></div>
+      <div><dt>Appearance ReID</dt><dd id="video-reid-status">Ready · Native YOLO Features</dd></div>
+      <div><dt>Behaviour Monitoring</dt><dd id="video-behaviour-status">{{ 'Active' if zone_state.monitoring_enabled else 'Stopped' }}</dd></div>
+      <div><dt>Restricted Zone</dt><dd id="video-zone-status">{{ {'not_set': 'Not Set', 'ready': 'Ready', 'active': 'Active'}[zone_state.restricted_zone] }}</dd></div>
+      <div><dt>Intrusion Status</dt><dd id="video-intrusion-status" role="status">Stopped</dd></div>
+      <div><dt>Intruding Person IDs</dt><dd id="video-intrusion-ids">—</dd></div>
+      <div><dt>Loitering Detection</dt><dd id="video-loitering-detection">Stopped</dd></div>
+      <div><dt>Loitering Threshold</dt><dd id="video-loitering-threshold">{{ zone_state.loitering_threshold or '—' }} seconds</dd></div>
+      <div><dt>People Currently Monitored</dt><dd id="video-monitored-people">0</dd></div>
+      <div><dt>Loitering Status</dt><dd id="video-loitering-status" role="status">Stopped</dd></div>
+      <div><dt>Loitering Person IDs</dt><dd id="video-loitering-ids">—</dd></div>
+      <div><dt>Movement Detection</dt><dd id="video-movement-detection">Stopped</dd></div>
+      <div><dt>Movement Threshold</dt><dd id="video-movement-threshold">{{ zone_state.movement_threshold or '—' }} px/s</dd></div>
+      <div><dt>Movement Status</dt><dd id="video-movement-status" role="status">Stopped</dd></div>
+      <div><dt>Unusual Movement Person IDs</dt><dd id="video-movement-ids">—</dd></div>
+      <div><dt>Low-Light Mode</dt><dd id="video-low-light-mode">{{ low_light.low_light_mode | title }}</dd></div>
+      <div><dt>Scene Brightness (0–255)</dt><dd id="video-brightness">{{ low_light.scene_brightness if low_light.scene_brightness is not none else '—' }}</dd></div>
+      <div><dt>Enhancement</dt><dd id="video-low-light-status">{{ {'active': 'Active', 'off': 'Off', 'not_required': 'Not Required', 'waiting': 'Waiting for Frames', 'fallback': 'Fallback · Normal Frame'}[low_light.low_light] }}</dd></div>
+      <div><dt>Detection Mode</dt><dd>Person &amp; Vehicle</dd></div>
+      <div><dt>Source Resolution</dt><dd id="video-resolution">{{ video.resolution or '—' }}</dd></div>
+      <div><dt>Source FPS</dt><dd id="video-fps">{{ video.fps or '—' }}</dd></div>
+    </dl>
+    <p id="intrusion-feedback" class="inline-feedback" role="status">Camera preview and tracking run independently. Save a restricted zone before starting intrusion monitoring.</p>
+    <details class="intrusion-events">
+      <summary>Intrusion diagnostics · temporary debugging</summary>
+      <p class="inline-feedback">The bottom-centre of the person box must cross into the rectangle. Body overlap alone does not trigger intrusion.</p>
+      <p id="intrusion-debug" class="inline-feedback">Start Camera to inspect saved coordinates, tracking IDs, and inside/outside readings.</p>
+    </details>
+    <p id="loitering-feedback" class="inline-feedback" role="status">Dwell timers start when tracked people enter the saved zone during monitoring.</p>
+    <p id="loitering-dwell" class="inline-feedback">No tracked people currently monitored inside the zone.</p>
+    <p id="movement-feedback" class="inline-feedback" role="status">Start Monitoring to measure tracked people across the full image. Speeds are image pixels per second.</p>
+    <p id="movement-people" class="inline-feedback">No movement readings yet.</p>
+    <details class="intrusion-events"><summary>Recent unusual movement events · temporary memory</summary><div class="table-wrap"><table><thead><tr><th>Time</th><th>Person ID</th><th>Event</th><th>Speed</th><th>Camera / Source</th><th>Status</th></tr></thead><tbody id="movement-event-rows">{% for event in movement_events %}<tr><td>{{ event.timestamp }}</td><td>{{ event.person_id }}</td><td>{{ event.event_type }}</td><td>{{ event.movement_speed }} px/s</td><td>{{ event.camera }}</td><td>{{ event.status | replace('_', ' ') }}</td></tr>{% else %}<tr><td colspan="6">No unusual movement events in server memory.</td></tr>{% endfor %}</tbody></table></div><p>Latest 10 live-session events. Stored records are available in Event History; subscribed paired phones receive FCM incident notifications when configured.</p></details>
+    <details class="intrusion-events"><summary>Recent intrusion events · temporary memory</summary><div class="table-wrap"><table><thead><tr><th>Time</th><th>Person ID</th><th>Event</th><th>Camera / Source</th><th>Status</th></tr></thead><tbody id="intrusion-event-rows">{% for event in intrusion_events %}<tr><td>{{ event.timestamp }}</td><td>{{ event.person_id }}</td><td>{{ event.event_type }}</td><td>{{ event.camera }}</td><td>{{ event.status | replace('_', ' ') }}</td></tr>{% else %}<tr><td colspan="5">No intrusion events in server memory.</td></tr>{% endfor %}</tbody></table></div><p>Latest 10 live-session events. Stored records are available in Event History; subscribed paired phones receive FCM incident notifications when configured.</p></details>
+    <details class="intrusion-events"><summary>Recent loitering events · temporary memory</summary><div class="table-wrap"><table><thead><tr><th>Entry Time</th><th>Detection Time</th><th>Person ID</th><th>Event</th><th>Dwell</th><th>Camera / Source</th><th>Status</th></tr></thead><tbody id="loitering-event-rows">{% for event in loitering_events %}<tr><td>{{ event.entry_time }}</td><td>{{ event.detection_time }}</td><td>{{ event.person_id }}</td><td>{{ event.event_type }}</td><td>{{ event.dwell_duration }}s</td><td>{{ event.camera }}</td><td>{{ event.status | replace('_', ' ') }}</td></tr>{% else %}<tr><td colspan="7">No loitering events in server memory.</td></tr>{% endfor %}</tbody></table></div><p>Latest 10 live-session events. Stored records are available in Event History; subscribed paired phones receive FCM incident notifications when configured.</p></details>
+    <div class="camera-footer"><span>{{ 'Local sample file · loops automatically' if video.source == 'Sample Video' else 'Live camera · released when playback stops' }}</span><span>BoT-SORT + ReID · Intrusion &amp; Loitering</span></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/zone_editor.js', v='baseline-zone-1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/camera_selection.js', v='discovery-2') }}" defer></script>
+<script src="{{ url_for('static', filename='js/live.js', v='intrusion-polygon-2') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "components.html" as ui with context %}
+{% block content %}
+{% if overview_error %}<p class="inline-feedback" role="alert">Some stored data could not be loaded. Counts may show fallback zeros; confidence is N/A when unavailable. {{ overview_error }}</p>{% endif %}
+{{ ui.summary() }}
+<div class="monitor-grid">{{ ui.camera() }}{{ ui.alerts() }}</div>
+<div class="enhancement-grid">{{ ui.simulator() }}{{ ui.chart() }}</div>
+{{ ui.history() }}
+{{ ui.status() }}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/records.js', v='incidents-1') }}" defer></script>{% endblock %}

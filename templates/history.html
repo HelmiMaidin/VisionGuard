@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "components.html" import record_controls, evidence, behaviour_tags %}
+{% block content %}
+<section class="panel history-panel" data-stored-records data-record-collection="events" data-delete-url="{{ url_for('delete_records', collection='events') }}" data-delete-all-url="{{ url_for('delete_all_records', collection='events') }}">
+  <div class="panel-heading"><div><h2>Event History</h2><p>Latest 500 stored incidents · Malaysia time (UTC+08:00)</p></div><div class="history-controls"><label>Search events<input data-record-search type="search" placeholder="Camera, ID, severity, status…"></label><label>Event type<select data-record-filter><option value="all">All events</option>{% for name in ['Intrusion','Loitering','Unusual Movement'] %}<option>{{ name }}</option>{% endfor %}</select></label></div></div>
+  {{ record_controls('events') }}
+  {% if storage.database == 'error' %}<p class="inline-feedback" role="alert">Stored events could not be loaded. Database unavailable: {{ storage.database_message }}</p>{% endif %}
+  <div class="table-scroll"><table><thead><tr><th><label><input type="checkbox" data-select-all> Select All</label></th><th>Date</th><th>Time / Zone</th><th>Camera</th><th>Event Type</th><th>Severity</th><th>Detected Object</th><th>Confidence</th><th>Status</th><th>Snapshot</th></tr></thead><tbody>
+  {% for record in records %}<tr data-record-kind="{{ record.event_type }}"><td><input type="checkbox" data-record-select value="{{ record.id }}" aria-label="Select event {{ record.id }}"></td><td>{{ record.timestamp[:10] }}</td><td>{{ record.timestamp[11:19] }} MYT</td><td>{{ record.camera_source }}</td><td class="event-name">{{ behaviour_tags(record.event_type) }}</td><td><span class="badge severity-{{ record.severity | lower }}">{{ record.severity }}</span></td><td>Person ID {{ record.tracking_id }}</td><td>{{ '%.1f%%' | format(record.confidence * 100) if record.confidence is not none else '—' }}</td><td><span class="badge {{ 'status-normal' if record.status == 'Reviewed' else 'status-new' }}">{{ record.status }}</span></td><td>{{ evidence(record) }}</td></tr>{% endfor %}
+  <tr data-record-empty {% if records %}hidden{% endif %}><td colspan="10">{{ 'Records unavailable while database is offline.' if storage.database == 'error' else 'No matching behaviour events.' if records else 'No records available.' }}</td></tr>
+  </tbody></table></div><div class="table-footer"><span data-record-count aria-live="polite">{{ records | length }} stored records loaded</span><span>SQLite · review status is separate from live behaviour status</span></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/records.js', v='incidents-1') }}" defer></script>{% endblock %}

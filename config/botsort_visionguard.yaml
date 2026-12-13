@@ -1,0 +1,13 @@
+# Project-owned Ultralytics BoT-SORT configuration. Do not edit site-packages.
+tracker_type: botsort
+track_high_thresh: 0.50  # YOLO keeps its existing 0.50 confidence cutoff.
+track_low_thresh: 0.10   # Standard second-stage floor; no sub-0.50 boxes are supplied.
+new_track_thresh: 0.50
+track_buffer: 75         # Processed frames, not seconds.
+match_thresh: 0.85       # Keep the tested geometric association limit.
+fuse_score: false       # Avoid a second penalty for accepted confidence dips.
+gmc_method: none        # Static Mac camera; no optical-flow overhead.
+with_reid: true
+model: auto             # Native YOLO features supplied by yolo_detector.py.
+proximity_thresh: 0.50  # Require spatial overlap before appearance can help.
+appearance_thresh: 0.80 # Conservative library-scaled appearance gate.
