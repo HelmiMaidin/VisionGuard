@@ -149,7 +149,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
             Expanded(
-              child: VgReveal(key: key, child: body),
+              child: VgReveal(
+                key: _tab == 2
+                    ? ValueKey('settings-motion-${widget.device.deviceId}')
+                    : key,
+                child: body,
+              ),
             ),
           ],
         ),
