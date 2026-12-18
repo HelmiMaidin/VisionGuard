@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'ui/visionguard_theme.dart';
+
 import 'dart:async';
 
 import 'models/paired_device.dart';
@@ -30,7 +32,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
   late final PushCoordinator _push;
   int? _openingNotification;
   PairedDevice? _device;
-  bool _loading = true, _storageError = false;
+  bool _loading = true, _storageError = false, _pairedNow = false;
   String? _notice;
   @override
   void initState() {
@@ -123,6 +125,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
     if (mounted) {
       setState(() {
         _device = device;
+        _pairedNow = true;
         _notice = null;
       });
     }
@@ -135,6 +138,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
     if (mounted) {
       setState(() {
         _device = null;
+        _pairedNow = false;
         _notice = message;
       });
     }
@@ -195,6 +199,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
         api: _api,
         onDisconnected: _disconnected,
         notifications: _push,
+        pairedNow: _pairedNow,
       );
     } else {
       screen = PairingScreen(
@@ -208,21 +213,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
       navigatorKey: _navigator,
       title: 'VisionGuard',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2DD4BF),
-          brightness: Brightness.dark,
-        ),
-        scaffoldBackgroundColor: const Color(0xFF081216),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-        ),
-      ),
+      theme: visionGuardTheme(),
       home: screen,
     );
   }

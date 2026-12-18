@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_widgets.dart';
+
 import '../models/incident.dart';
 import '../models/paired_device.dart';
 import '../services/api_service.dart';
@@ -93,26 +95,18 @@ class _IncidentsScreenState extends State<IncidentsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(20),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Incidents',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
-            IconButton(
-              onPressed: _loading ? null : _load,
-              tooltip: 'Refresh Incidents',
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
+        VgHeading(
+          'Incidents',
+          subtitle: 'Master incidents · Malaysia time',
+          trailing: IconButton(
+            onPressed: _loading ? null : _load,
+            tooltip: 'Refresh Incidents',
+            icon: const Icon(Icons.refresh),
+          ),
         ),
-        const Text('Master incidents · Malaysia time'),
-        const SizedBox(height: 16),
         if (_loading) const LinearProgressIndicator(),
         if (_error != null) ...[
-          Text(_error!),
+          VgNotice(_error!, tone: VgTone.warning),
           TextButton(
             onPressed: _loading ? null : _load,
             child: const Text('Retry'),
@@ -128,20 +122,8 @@ class _IncidentsScreenState extends State<IncidentsScreen> {
         if (_error != null && _items.isNotEmpty)
           const Text('Showing previously loaded incidents.'),
         ..._items.map(
-          (incident) => Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              onTap: () => _open(incident),
-              title: Text(incident.label),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${incident.camera} · Track ${incident.trackId}\n${incidentTime(incident.timestamp)}\n${incident.reviewed ? 'REVIEWED' : 'NEW'} · ${incident.severity}${incident.hasEvidence ? ' · Evidence' : ''}',
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
+          (incident) =>
+              VgIncidentCard(incident: incident, onTap: () => _open(incident)),
         ),
         if (_hasMore)
           Padding(

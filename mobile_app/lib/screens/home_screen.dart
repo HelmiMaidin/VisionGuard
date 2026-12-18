@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_theme.dart';
+import '../ui/visionguard_motion.dart';
+import '../ui/visionguard_widgets.dart';
+
 import '../models/paired_device.dart';
 import '../models/system_status.dart';
 import '../models/incident.dart';
@@ -18,7 +22,9 @@ class HomeScreen extends StatefulWidget {
     required this.api,
     required this.onDisconnected,
     this.notifications,
+    this.pairedNow = false,
   });
+  final bool pairedNow;
   final PairedDevice device;
   final ApiService api;
   final Future<void> Function(String) onDisconnected;
@@ -104,29 +110,90 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('VisionGuard')),
-      body: SafeArea(child: body),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) {
-          if (index != _tab) {
-            setState(() {
-              _tab = index;
-            });
-          }
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            label: 'Home',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Incidents'),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'Settings',
-          ),
-          NavigationDestination(icon: Icon(Icons.link), label: 'Connection'),
+      appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(14),
+          child: Icon(Icons.shield_outlined, color: VgColors.accent),
+        ),
+        title: const Text('VisionGuard'),
+        actions: [
+          if (MediaQuery.sizeOf(context).width >= 380 &&
+              MediaQuery.textScalerOf(context).scale(14) <= 18)
+            const Padding(
+              padding: EdgeInsets.only(right: 18),
+              child: Center(
+                child: Text(
+                  'COMPANION',
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 1.8,
+                    color: VgColors.muted,
+                  ),
+                ),
+              ),
+            ),
         ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (widget.pairedNow && _tab == 0)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: VgReveal(
+                  child: VgNotice(
+                    'Pairing complete. Your trusted link is ready.',
+                    tone: VgTone.good,
+                    icon: Icons.check_circle_outline,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: VgReveal(key: key, child: body),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: NavigationBar(
+            animationDuration: vgReduceMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 400),
+            selectedIndex: _tab,
+            onDestinationSelected: (index) {
+              if (index != _tab) {
+                setState(() {
+                  _tab = index;
+                });
+              }
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.space_dashboard_outlined),
+                selectedIcon: Icon(Icons.space_dashboard),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long),
+                label: 'Incidents',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Settings',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.link_outlined),
+                selectedIcon: Icon(Icons.link),
+                label: 'Connection',
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -208,122 +275,174 @@ class _StatusPanelState extends State<_StatusPanel> {
     if (mounted) await _load();
   }
 
-  Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 9),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 3),
-        Text(value),
-      ],
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final status = _status;
+    final connected = status != null;
+    final metrics = [
+      VgMetric(
+        'Laptop',
+        connected ? 'Online' : 'Unavailable',
+        icon: Icons.laptop_mac_outlined,
+        active: connected,
+      ),
+      VgMetric(
+        'Camera',
+        status == null
+            ? 'Unavailable'
+            : status.cameraActive
+            ? 'Active'
+            : 'Stopped',
+        icon: Icons.videocam_outlined,
+        active: status?.cameraActive ?? false,
+      ),
+      VgMetric(
+        'Monitoring',
+        status == null
+            ? 'Unavailable'
+            : status.monitoringActive
+            ? 'Active'
+            : 'Stopped',
+        icon: Icons.radar,
+        active: status?.monitoringActive ?? false,
+      ),
+      VgMetric(
+        "Today's Incidents",
+        status == null ? 'Unavailable' : '${status.today}',
+        icon: Icons.receipt_long_outlined,
+      ),
+    ];
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            'Surveillance overview',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 16),
+          const VgHeading('Control centre', subtitle: 'YOUR SPACE. IN SIGHT.'),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) ...[
-            Text(
+            VgNotice(
               'VisionGuard unavailable. $_error Your saved pairing has been kept.',
+              tone: VgTone.warning,
             ),
             TextButton(
               onPressed: _busy ? null : _load,
               child: const Text('Retry'),
             ),
           ],
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _row(
-                    'Connection',
-                    _busy
-                        ? 'Checking…'
-                        : status != null
-                        ? 'Connected'
-                        : 'Disconnected',
-                  ),
-                  _row(
-                    'VisionGuard System',
-                    status?.name ?? widget.device.systemName,
-                  ),
-                  _row('Laptop', status != null ? 'Online' : 'Unavailable'),
-                  _row(
-                    'Camera',
-                    status == null
-                        ? 'Unavailable'
-                        : status.cameraActive
-                        ? 'Active'
-                        : 'Stopped',
-                  ),
-                  if (status?.source != null)
-                    _row('Camera Source', status!.source!),
-                  if (status != null &&
-                      ['not_connected', 'error'].contains(status.cameraState))
-                    const Text('Camera disconnected or unavailable.'),
-                  _row(
-                    'Monitoring',
-                    status == null
-                        ? 'Unavailable'
-                        : status.monitoringActive
-                        ? 'Active'
-                        : 'Stopped',
-                  ),
-                  if (status != null &&
-                      status.monitoringState == 'waiting_for_tracking')
-                    const Text(
-                      'Monitoring enabled; waiting for tracked detections.',
+          VgPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'SYSTEM LINK',
+                            style: TextStyle(
+                              fontSize: 10,
+                              letterSpacing: 2,
+                              color: VgColors.accent,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            connected
+                                ? 'System online'
+                                : _busy
+                                ? 'Establishing link'
+                                : 'System unavailable',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 12),
+                          VgBadge(
+                            _busy
+                                ? 'Checking…'
+                                : connected
+                                ? 'Connected'
+                                : 'Disconnected',
+                            tone: connected ? VgTone.good : VgTone.neutral,
+                            icon: connected
+                                ? Icons.check_circle_outline
+                                : Icons.link_off,
+                          ),
+                        ],
+                      ),
                     ),
-                  if (status != null && status.monitoringState == 'error')
-                    const Text('Monitoring needs attention on the laptop.'),
-                  _row(
-                    "Today's Incidents",
-                    status == null ? 'Unavailable' : '${status.today}',
-                  ),
-                ],
-              ),
+                    VgBeacon(
+                      active: connected,
+                      size: MediaQuery.textScalerOf(context).scale(14) > 20
+                          ? 68
+                          : 104,
+                    ),
+                  ],
+                ),
+                const Divider(),
+                Text(
+                  status?.name ?? widget.device.systemName,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                const Text('Securely paired · last refreshed system state'),
+              ],
             ),
           ),
-          if (status != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              'Latest Incident',
-              style: Theme.of(context).textTheme.titleLarge,
+          LayoutBuilder(
+            builder: (context, size) {
+              final single =
+                  size.maxWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 20;
+              final width = single ? size.maxWidth : (size.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                children: metrics.indexed
+                    .map(
+                      (entry) => SizedBox(
+                        width: width,
+                        child: VgReveal(order: entry.$1 + 1, child: entry.$2),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
+          if (status?.source != null)
+            VgField(
+              'Camera Source',
+              status!.source!,
+              icon: Icons.video_settings,
             ),
+          if (status != null &&
+              ['not_connected', 'error'].contains(status.cameraState))
+            const VgNotice(
+              'Camera disconnected or unavailable.',
+              tone: VgTone.warning,
+            ),
+          if (status != null &&
+              status.monitoringState == 'waiting_for_tracking')
+            const VgNotice(
+              'Monitoring enabled; waiting for tracked detections.',
+            ),
+          if (status != null && status.monitoringState == 'error')
+            const VgNotice(
+              'Monitoring needs attention on the laptop.',
+              tone: VgTone.warning,
+            ),
+          if (status != null) ...[
+            const SizedBox(height: 14),
+            const VgSectionTitle('Latest Incident', icon: Icons.schedule),
             if (status.latest == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('No incidents recorded.'),
-              )
+              const VgPanel(child: Text('No incidents recorded.'))
             else
-              Card(
-                child: ListTile(
-                  title: Text(status.latest!.label),
-                  subtitle: Text(
-                    '${status.latest!.camera}\n${incidentTime(status.latest!.timestamp)}',
-                  ),
-                  isThreeLine: true,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _open(status.latest!),
-                ),
+              VgIncidentCard(
+                incident: status.latest!,
+                onTap: () => _open(status.latest!),
               ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _busy ? null : _load,
             icon: const Icon(Icons.refresh),

@@ -352,6 +352,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // Settle the taller refreshed details layout before hitting its action.
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Mark as Reviewed'));
       await tester.pumpAndSettle();
       expect(api.reviews, 1);

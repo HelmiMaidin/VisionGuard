@@ -352,3 +352,13 @@ templates/
 tests/
 tools/
 ```
+
+## v1.1.0 animated Android UI source additions
+
+Owner-authorized UI-only update. Backend APIs, Firebase architecture, authentication, incident rules and notification services are unchanged. Android prerelease is a debug-signed academic FYP build. Firebase client configuration remains template-only in source; generated build files and APKs are not committed.
+
+- mobile_app/lib/ui/visionguard_motion.dart
+- mobile_app/lib/ui/visionguard_theme.dart
+- mobile_app/lib/ui/visionguard_widgets.dart
+- mobile_app/test/animated_ui_test.dart
+- mobile_app/test/mobile_ui_refresh_test.dart

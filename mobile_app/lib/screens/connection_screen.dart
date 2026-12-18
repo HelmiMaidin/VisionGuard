@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_theme.dart';
+import '../ui/visionguard_widgets.dart';
+import '../ui/visionguard_motion.dart';
+
 import '../models/paired_device.dart';
 import '../services/api_service.dart';
 
@@ -143,80 +147,114 @@ class _ConnectionScreenState extends State<ConnectionScreen>
     }
   }
 
-  Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 9),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 3),
-        Text(value),
-      ],
-    ),
-  );
-
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const VgHeading(
+            'Connection',
+            subtitle: 'One trusted link to your VisionGuard laptop.',
+          ),
+          VgPanel(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 52,
-                  color: Color(0xFF2DD4BF),
+                Center(child: VgBeacon(active: _connected, size: 160)),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: VgColors.accent,
+                      size: 28,
+                    ),
+                    VgBadge(
+                      _busy
+                          ? 'Checking…'
+                          : _connected
+                          ? 'Connected'
+                          : 'Not Connected',
+                      tone: _connected ? VgTone.good : VgTone.neutral,
+                      icon: _connected
+                          ? Icons.check_circle_outline
+                          : Icons.link_off,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  _connected ? 'Connected' : 'Saved Connection',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  _connected
+                      ? 'Connected to VisionGuard'
+                      : 'Your trusted connection',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _row('VisionGuard System', widget.device.systemName),
-                        _row('Phone', widget.device.deviceName),
-                        _row('Laptop address', widget.device.baseUrl),
-                        _row(
-                          'Mobile Connection',
-                          _connected
-                              ? 'Active · last check successful'
-                              : 'Not verified',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Semantics(liveRegion: true, child: Text(_message)),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _check,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(_busy ? 'Please wait…' : 'Check Connection'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: _busy ? null : _disconnect,
-                  child: const Text('Disconnect from VisionGuard'),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
                 const Text(
-                  'Runtime and notification preferences are available in Settings. Mobile live video is not included.',
+                  'Your registration is stored securely on this phone.',
+                ),
+                const Divider(),
+                VgField(
+                  'VisionGuard System',
+                  widget.device.systemName,
+                  icon: Icons.laptop_mac_outlined,
+                ),
+                VgField(
+                  'Phone',
+                  widget.device.deviceName,
+                  icon: Icons.smartphone_outlined,
+                ),
+                VgField(
+                  'Laptop address',
+                  widget.device.baseUrl,
+                  icon: Icons.lan_outlined,
+                ),
+                VgField(
+                  'Mobile Connection',
+                  _connected
+                      ? 'Active · last check successful'
+                      : 'Not verified',
+                  icon: Icons.verified_user_outlined,
                 ),
               ],
             ),
           ),
-        ),
+          Semantics(
+            liveRegion: true,
+            child: VgNotice(
+              _message,
+              tone: _connected ? VgTone.good : VgTone.neutral,
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: _busy ? null : _check,
+            icon: const Icon(Icons.refresh),
+            label: Text(_busy ? 'Please wait…' : 'Check Connection'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _disconnect,
+            icon: const Icon(Icons.link_off),
+            label: const Text('Disconnect from VisionGuard'),
+            style: OutlinedButton.styleFrom(foregroundColor: VgColors.danger),
+          ),
+          const SizedBox(height: 24),
+          const VgNotice(
+            'Keep the phone and laptop on the same trusted network. If the laptop address changes, check the address in laptop Settings. Disconnect only when you intend to remove this phone’s saved registration.',
+          ),
+          const Text(
+            'To pair another phone, generate a temporary QR invitation on the laptop. Scan it on the new phone, or use manual address and code entry.',
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Runtime and notification preferences are available in Settings. Mobile live video is not included.',
+          ),
+        ],
       ),
     ),
   );

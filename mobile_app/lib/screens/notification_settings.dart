@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_widgets.dart';
+
 import '../services/push_notifications.dart';
 import '../services/android_alert_sound.dart';
 
@@ -19,11 +21,14 @@ class NotificationSettingsPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const VgSectionTitle(
                 'Notifications',
-                style: Theme.of(context).textTheme.titleLarge,
+                icon: Icons.notifications_outlined,
+                subtitle: 'Delivery preferences for this phone.',
               ),
               SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.notifications_outlined),
                 title: const Text('VisionGuard notifications'),
                 value: p.enabled,
                 onChanged: notifications.busy || !notifications.ready
@@ -37,6 +42,8 @@ class NotificationSettingsPanel extends StatelessWidget {
                       ),
               ),
               SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.volume_up_outlined),
                 title: const Text('Sound'),
                 value: p.sound,
                 onChanged: notifications.busy
@@ -51,6 +58,8 @@ class NotificationSettingsPanel extends StatelessWidget {
               ),
               if (AndroidAlertSound.supported) ...[
                 const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.music_note_outlined),
                   title: Text('Alert Sound'),
                   subtitle: Text('Managed by Android'),
                 ),
@@ -87,6 +96,8 @@ class NotificationSettingsPanel extends StatelessWidget {
                   ),
               ],
               SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.vibration),
                 title: const Text('Vibration'),
                 value: p.vibration,
                 subtitle: Platform.isIOS
@@ -104,7 +115,10 @@ class NotificationSettingsPanel extends StatelessWidget {
                         ),
                       ),
               ),
-              Semantics(liveRegion: true, child: Text(notifications.message)),
+              Semantics(
+                liveRegion: true,
+                child: VgNotice(notifications.message),
+              ),
               TextButton(
                 onPressed: notifications.busy ? null : notifications.retry,
                 child: const Text('Retry Notification Registration'),

@@ -75,6 +75,8 @@ void main() {
   Future<void> save(WidgetTester tester) async {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save Changes'));
+    // System actions now sit below the Detection/Notifications sections.
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
   }

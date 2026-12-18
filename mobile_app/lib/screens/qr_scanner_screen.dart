@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../ui/visionguard_motion.dart';
 import '../models/qr_invitation.dart';
 import '../services/api_service.dart';
 
@@ -108,15 +109,33 @@ class _QrScannerScreenState extends State<QrScannerScreen>
           ),
         ),
         Expanded(
-          child: MobileScanner(
-            controller: _controller,
-            onDetect: _detect,
-            errorBuilder: (_, error) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(scannerErrorMessage(error.errorCode)),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              MobileScanner(
+                controller: _controller,
+                onDetect: _detect,
+                errorBuilder: (_, error) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(scannerErrorMessage(error.errorCode)),
+                  ),
+                ),
               ),
-            ),
+              ValueListenableBuilder<MobileScannerState>(
+                valueListenable: _controller,
+                builder: (_, state, _) => state.isRunning && state.error == null
+                    ? const Center(
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: .45,
+                            child: VgScanFrame(size: 240),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
           ),
         ),
         if (_message != null)

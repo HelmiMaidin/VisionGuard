@@ -2,6 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_theme.dart';
+import '../ui/visionguard_widgets.dart';
+import '../ui/visionguard_motion.dart';
+
 import '../models/incident.dart';
 import '../models/paired_device.dart';
 import '../services/api_service.dart';
@@ -180,17 +184,7 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
     }
   }
 
-  Widget _field(String label, String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 3),
-        Text(text),
-      ],
-    ),
-  );
+  Widget _field(String label, String text) => VgField(label, text);
 
   void _zoom() {
     showDialog<void>(
@@ -247,109 +241,238 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
           children: [
             if (_loading) const LinearProgressIndicator(),
             if (_error != null) ...[
-              Text(_error!),
+              VgNotice(_error!, tone: VgTone.warning),
               TextButton(
                 onPressed: _loading ? null : _load,
                 child: const Text('Retry'),
               ),
             ],
             if (incident != null) ...[
-              Text(
+              VgHeading(
                 incident.label,
-                style: Theme.of(context).textTheme.headlineSmall,
+                subtitle:
+                    'Incident #${incident.id} · Track ${incident.trackId}',
               ),
+              VgBehaviourBadges(incident.behaviours),
               const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    children: [
-                      Text(
-                        _enhanced ? 'Enhanced Evidence' : 'Original Evidence',
-                      ),
-                      if (incident.hasEnhancedEvidence)
-                        Wrap(
+              VgPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.image_outlined,
+                          size: 22,
+                          color: VgColors.accent,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _enhanced
+                                ? 'Enhanced Evidence'
+                                : 'Original Evidence',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (incident.hasEnhancedEvidence) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: VgColors.background,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Wrap(
                           spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            TextButton(
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: !_enhanced
+                                    ? VgColors.raised
+                                    : null,
+                                side: BorderSide(
+                                  color: !_enhanced
+                                      ? VgColors.accent
+                                      : VgColors.border,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                              ),
                               onPressed: _loading || _imageLoading
                                   ? null
                                   : () => _selectEvidence(false),
-                              child: const Text('Original'),
+                              icon: Icon(
+                                !_enhanced
+                                    ? Icons.check_circle_outline
+                                    : Icons.photo_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Original'),
                             ),
-                            TextButton(
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: _enhanced
+                                    ? VgColors.raised
+                                    : null,
+                                side: BorderSide(
+                                  color: _enhanced
+                                      ? VgColors.accent
+                                      : VgColors.border,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                              ),
                               onPressed: _loading || _imageLoading
                                   ? null
                                   : () => _selectEvidence(true),
-                              child: const Text('Enhanced'),
+                              icon: Icon(
+                                _enhanced
+                                    ? Icons.check_circle_outline
+                                    : Icons.tune,
+                                size: 18,
+                              ),
+                              label: const Text('Enhanced'),
                             ),
                           ],
                         ),
-                      const Text(
-                        'Original is authoritative. Enhancement cannot reliably recover detail lost to severe motion blur.',
                       ),
-                      if (_imageLoading) const LinearProgressIndicator(),
-                      if (_evidence != null)
-                        InkWell(
+                    ],
+                    const SizedBox(height: 12),
+                    Text(
+                      _enhanced
+                          ? 'VIEWING AID · not the authoritative image'
+                          : 'AUTHORITATIVE CAMERA IMAGE',
+                      style: TextStyle(
+                        color: _enhanced ? VgColors.warning : VgColors.accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .7,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
+                    if (_imageLoading) const LinearProgressIndicator(),
+                    if (_evidence != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
                           onTap: _zoom,
-                          child: Image.memory(
-                            _evidence!,
-                            fit: BoxFit.contain,
-                            semanticLabel:
-                                '${_enhanced ? 'Enhanced' : 'Original'} evidence. Tap to enlarge.',
-                            errorBuilder: (_, _, _) =>
-                                const Text('Evidence could not be displayed.'),
+                          child: VgReveal(
+                            key: ValueKey(
+                              'evidence-$_enhanced:$_imageGeneration',
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 320),
+                              child: Image.memory(
+                                _evidence!,
+                                fit: BoxFit.contain,
+                                semanticLabel:
+                                    '${_enhanced ? 'Enhanced' : 'Original'} evidence. Tap to enlarge.',
+                                errorBuilder: (_, _, _) => const Text(
+                                  'Evidence could not be displayed.',
+                                ),
+                              ),
+                            ),
                           ),
-                        )
-                      else
-                        Text(
-                          _imageError ??
-                              (incident.hasEvidence && _loading
-                                  ? 'Loading evidence…'
-                                  : 'No evidence available.'),
                         ),
-                      if (_imageError != null)
-                        TextButton(
-                          onPressed: () => _selectEvidence(_enhanced),
-                          child: const Text('Retry Evidence'),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.image_not_supported_outlined,
+                              color: VgColors.muted,
+                              size: 32,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              _imageError ??
+                                  (incident.hasEvidence && _loading
+                                      ? 'Loading evidence…'
+                                      : 'No evidence available.'),
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                    if (_evidence != null)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 10),
+                        child: Text(
+                          'Tap image to enlarge.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Original is authoritative. Enhanced is a viewing aid; it cannot reliably recover severe motion blur.',
+                    ),
+                    if (_imageError != null)
+                      TextButton(
+                        onPressed: () => _selectEvidence(_enhanced),
+                        child: const Text('Retry Evidence'),
+                      ),
+                  ],
                 ),
               ),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: incident.behaviours
-                            .map((name) => Chip(label: Text(name)))
-                            .toList(),
-                      ),
-                      _field('Incident', '#${incident.id}'),
-                      _field('Track ID', '${incident.trackId}'),
-                      _field('Camera', incident.camera),
+              VgPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const VgSectionTitle(
+                      'Incident summary',
+                      icon: Icons.receipt_long_outlined,
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        VgBadge(
+                          incident.reviewed ? 'REVIEWED' : 'Unreviewed',
+                          tone: incident.reviewed
+                              ? VgTone.good
+                              : VgTone.warning,
+                          icon: incident.reviewed
+                              ? Icons.done_all
+                              : Icons.pending_outlined,
+                        ),
+                        VgBadge(
+                          incident.severity,
+                          tone:
+                              [
+                                'high',
+                                'critical',
+                              ].contains(incident.severity.toLowerCase())
+                              ? VgTone.danger
+                              : VgTone.warning,
+                        ),
+                      ],
+                    ),
+                    const Divider(),
+                    _field('Incident', '#${incident.id}'),
+                    _field('Track ID', '${incident.trackId}'),
+                    _field('Camera', incident.camera),
+                    _field('First detected', incidentTime(incident.timestamp)),
+                    _field('Severity', incident.severity),
+                    _field('Status', incident.reviewed ? 'Reviewed' : 'New'),
+                    if (incident.confidence != null)
                       _field(
-                        'First detected',
-                        incidentTime(incident.timestamp),
+                        'Confidence',
+                        '${(incident.confidence! * 100).toStringAsFixed(0)}%',
                       ),
-                      _field('Severity', incident.severity),
-                      _field('Status', incident.reviewed ? 'Reviewed' : 'New'),
-                      if (incident.confidence != null)
-                        _field(
-                          'Confidence',
-                          '${(incident.confidence! * 100).toStringAsFixed(0)}%',
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-              if (_reviewError != null) Text(_reviewError!),
-              const SizedBox(height: 16),
+              if (_reviewError != null)
+                VgNotice(_reviewError!, tone: VgTone.warning),
+              const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: incident.reviewed || _reviewing || _loading
                     ? null
@@ -362,6 +485,10 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
                       ? 'Reviewed'
                       : 'Mark as Reviewed',
                 ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Opening an incident does not mark it reviewed. Review is saved only when you choose the action above.',
               ),
             ],
           ],

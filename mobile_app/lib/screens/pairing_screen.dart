@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_widgets.dart';
+import '../ui/visionguard_motion.dart';
+import '../ui/visionguard_theme.dart';
+
 import '../models/paired_device.dart';
 import '../services/api_service.dart';
 import '../services/secure_storage_service.dart';
@@ -147,7 +151,7 @@ class _PairingScreenState extends State<PairingScreen> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: Form(
@@ -156,128 +160,150 @@ class _PairingScreenState extends State<PairingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.shield_outlined,
-                      size: 56,
-                      color: Color(0xFF2DD4BF),
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 24),
+                    const Center(child: VgScanFrame(size: 118)),
+                    const SizedBox(height: 20),
                     Text(
                       'VISIONGUARD',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(letterSpacing: 3),
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
+                    const SizedBox(height: 20),
+                    Text(
                       'Connect to VisionGuard',
                       textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     const Text(
                       'Scan the temporary laptop QR, or enter the pairing code manually.',
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
                     OutlinedButton.icon(
                       onPressed: _busy || _scanning ? null : _scan,
                       icon: const Icon(Icons.qr_code_scanner),
                       label: const Text('Scan QR Code'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: VgColors.raised,
+                        foregroundColor: VgColors.accent,
+                        side: const BorderSide(color: VgColors.accent),
+                      ),
                     ),
                     if (widget.notice != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
-                        child: Text(
-                          widget.notice!,
-                          semanticsLabel: widget.notice,
-                        ),
+                        child: VgNotice(widget.notice!),
                       ),
-                    const SizedBox(height: 28),
-                    TextFormField(
-                      controller: _address,
-                      enabled: !_busy,
-                      autocorrect: false,
-                      keyboardType: TextInputType.url,
-                      maxLength: 512,
-                      decoration: const InputDecoration(
-                        labelText: 'VisionGuard laptop address',
-                        hintText: 'http://192.168.1.20:5050',
-                        helperText: 'Same Wi-Fi · use the laptop LAN address, not the phone localhost.',
-                      ),
-                      validator: (value) {
-                        try {
-                          widget.api.parseBaseUrl(value ?? '');
-                          return null;
-                        } on ApiFailure catch (error) {
-                          return error.message;
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _name,
-                      enabled: !_busy,
-                      maxLength: 80,
-                      decoration: const InputDecoration(
-                        labelText: 'Device name',
-                        hintText: 'My iPhone / My Android',
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Enter a name for this phone.'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _code,
-                      enabled: !_busy,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      textCapitalization: TextCapitalization.characters,
-                      maxLength: 12,
-                      decoration: const InputDecoration(
-                        labelText: 'Pairing Code',
-                        hintText: 'VG-7F92-KQ28',
-                      ),
-                      onFieldSubmitted: (_) => _connect(),
-                      validator: (value) =>
-                          RegExp(r'^VG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$')
-                              .hasMatch((value ?? '').trim().toUpperCase())
-                          ? null
-                          : 'Enter the complete VG-XXXX-XXXX code.',
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton.icon(
-                      onPressed: _busy ? null : _connect,
-                      icon: _busy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.link),
-                      label: Text(_busy ? 'Connecting…' : 'Connect'),
-                    ),
-                    const SizedBox(height: 12),
-                    const SizedBox(height: 16),
-                    if (_message != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _message!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
+                    const SizedBox(height: 22),
+                    VgPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const VgSectionTitle(
+                            'Manual pairing',
+                            icon: Icons.link,
+                            subtitle: 'Use the address and temporary code from laptop Settings.',
                           ),
-                        ),
+                          TextFormField(
+                            controller: _address,
+                            enabled: !_busy,
+                            autocorrect: false,
+                            keyboardType: TextInputType.url,
+                            maxLength: 512,
+                            decoration: const InputDecoration(
+                              labelText: 'VisionGuard laptop address',
+                              hintText: 'Laptop address from Settings',
+                              prefixIcon: Icon(Icons.laptop_mac_outlined),
+                              helperMaxLines: 4,
+                              helperText: 'Same Wi-Fi · use the laptop LAN address, not the phone localhost.',
+                            ),
+                            validator: (value) {
+                              try {
+                                widget.api.parseBaseUrl(value ?? '');
+                                return null;
+                              } on ApiFailure catch (error) {
+                                return error.message;
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _name,
+                            enabled: !_busy,
+                            maxLength: 80,
+                            decoration: const InputDecoration(
+                              labelText: 'Device name',
+                              hintText: 'My iPhone / My Android',
+                              prefixIcon: Icon(Icons.smartphone_outlined),
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                ? 'Enter a name for this phone.'
+                                : null,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _code,
+                            enabled: !_busy,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            textCapitalization: TextCapitalization.characters,
+                            maxLength: 12,
+                            decoration: const InputDecoration(
+                              labelText: 'Pairing Code',
+                              hintText: 'VG-XXXX-XXXX',
+                              prefixIcon: Icon(Icons.key_outlined),
+                            ),
+                            onFieldSubmitted: (_) => _connect(),
+                            validator: (value) =>
+                                RegExp(
+                                  r'^VG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$',
+                                ).hasMatch((value ?? '').trim().toUpperCase())
+                                ? null
+                                : 'Enter the complete VG-XXXX-XXXX code.',
+                          ),
+
+                          const SizedBox(height: 20),
+                          FilledButton.icon(
+                            onPressed: _busy ? null : _connect,
+                            icon: _busy
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.link),
+                            label: Text(_busy ? 'Connecting…' : 'Connect'),
+                          ),
+                          if (_message != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: VgNotice(
+                                  _message!,
+                                  tone: _busy || _scanning
+                                      ? VgTone.neutral
+                                      : VgTone.warning,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                    const SizedBox(height: 16),
+                    ),
+                    const SizedBox(height: 8),
                     const Text(
                       'Your secure pairing connects status, incidents, notifications and approved settings.',
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
+                    const SizedBox(height: 16),
+                    const VgNotice(
                       'HTTP is for trusted local-network debug testing only. It does not encrypt pairing traffic.',
-                      textAlign: TextAlign.center,
+                      icon: Icons.lock_outline,
                     ),
                   ],
                 ),

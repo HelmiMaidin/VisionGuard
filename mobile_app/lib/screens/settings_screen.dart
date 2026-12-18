@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../ui/visionguard_widgets.dart';
+import '../ui/visionguard_theme.dart';
+
 import '../models/paired_device.dart';
 import '../models/runtime_settings.dart';
 import '../services/api_service.dart';
@@ -165,128 +168,166 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final saved = _saved;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Settings',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-              ),
-              IconButton(
+      child: Form(
+        key: _form,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
+          children: [
+            VgHeading(
+              'Settings',
+              subtitle: 'Shared with laptop Settings. Refresh replaces unsaved edits.',
+              trailing: IconButton(
                 tooltip: 'Refresh Settings',
                 onPressed: _busy ? null : _load,
                 icon: const Icon(Icons.refresh),
               ),
-            ],
-          ),
-          const Text(
-            'Shared with laptop Settings. Refresh replaces unsaved edits.',
-          ),
-          if (_busy) const LinearProgressIndicator(),
-          if (saved != null)
-            Form(
-              key: _form,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+            ),
+            if (_busy) const LinearProgressIndicator(),
+            // A single column keeps the whole form mounted while reaching Save.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (saved != null)
+                  VgPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const VgSectionTitle(
+                          'Detection',
+                          icon: Icons.center_focus_strong,
+                          subtitle:
+                              'Tune the configuration used by your laptop.',
+                        ),
+                        Text(
+                          'Detection Confidence: ${_confidence.toStringAsFixed(2)}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Minimum confidence for accepting a detection.',
+                        ),
+                        Slider(
+                          value: _confidence,
+                          min: saved.ranges['detection_confidence']!.$1,
+                          max: saved.ranges['detection_confidence']!.$2,
+                          divisions: 85,
+                          label: _confidence.toStringAsFixed(2),
+                          onChanged: _busy
+                              ? null
+                              : (v) => setState(() {
+                                  _confidence = v;
+                                }),
+                        ),
+                        _number(
+                          'loitering_threshold',
+                          'Loitering Threshold (seconds)',
+                          _loiter,
+                        ),
+                        _number(
+                          'unusual_movement_threshold',
+                          'Unusual Movement Threshold',
+                          _movement,
+                        ),
+                        const Text(
+                          'Processed pixels/second, not physical speed. Higher values are less sensitive.',
+                        ),
+                        const SizedBox(height: 20),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('low-light-$_mode'),
+                          initialValue: _mode,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Low-Light Mode',
+                            prefixIcon: Icon(Icons.brightness_4_outlined),
+                          ),
+                          items: ['auto', 'on', 'off']
+                              .map(
+                                (m) => DropdownMenuItem(
+                                  value: m,
+                                  child: Text(
+                                    m[0].toUpperCase() + m.substring(1),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: _busy
+                              ? null
+                              : (v) => setState(() {
+                                  _mode = v!;
+                                }),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Auto adapts to dim scenes. A normal camera cannot see in complete darkness.',
+                        ),
+                      ],
+                    ),
+                  ),
+                if (widget.notifications != null)
+                  NotificationSettingsPanel(
+                    notifications: widget.notifications!,
+                  ),
+                VgPanel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Detection',
-                        style: Theme.of(context).textTheme.titleLarge,
+                      const VgSectionTitle(
+                        'System',
+                        icon: Icons.tune,
+                        subtitle: 'Laptop configuration and saved state.',
                       ),
-                      Text(
-                        'Detection Confidence: ${_confidence.toStringAsFixed(2)}',
-                      ),
-                      Slider(
-                        value: _confidence,
-                        min: saved.ranges['detection_confidence']!.$1,
-                        max: saved.ranges['detection_confidence']!.$2,
-                        divisions: 85,
-                        label: _confidence.toStringAsFixed(2),
-                        onChanged: _busy
-                            ? null
-                            : (v) => setState(() {
-                                _confidence = v;
-                              }),
-                      ),
-                      _number(
-                        'loitering_threshold',
-                        'Loitering Threshold (seconds)',
-                        _loiter,
-                      ),
-                      _number(
-                        'unusual_movement_threshold',
-                        'Unusual Movement (processed pixels/second)',
-                        _movement,
-                      ),
-                      const Text(
-                        'Image-coordinate speed, not physical speed. Higher values are less sensitive.',
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        key: ValueKey('low-light-$_mode'),
-                        initialValue: _mode,
-                        decoration: const InputDecoration(
-                          labelText: 'Low-Light Mode',
+                      if (_error != null) ...[
+                        VgNotice(
+                          '$_error Your saved pairing has been kept.',
+                          key: const ValueKey('settings-error'),
+                          tone: VgTone.warning,
                         ),
-                        items: ['auto', 'on', 'off']
-                            .map(
-                              (m) => DropdownMenuItem(
-                                value: m,
-                                child: Text(
-                                  m[0].toUpperCase() + m.substring(1),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _busy
-                            ? null
-                            : (v) => setState(() {
-                                _mode = v!;
-                              }),
+                        TextButton(
+                          onPressed: _busy ? null : _load,
+                          child: const Text('Retry Settings'),
+                        ),
+                      ],
+                      Semantics(
+                        liveRegion: true,
+                        child: VgNotice(
+                          _error == null
+                              ? _message
+                              : 'Changes were not saved. Retry or refresh.',
+                          tone: _error == null && saved != null
+                              ? VgTone.good
+                              : VgTone.neutral,
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _busy || _changes.isEmpty ? null : _save,
-                        child: Text(_busy ? 'Please wait…' : 'Save Changes'),
+                      if (saved != null) ...[
+                        FilledButton(
+                          onPressed: _busy || _changes.isEmpty ? null : _save,
+                          child: Text(_busy ? 'Please wait…' : 'Save Changes'),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _changes.isEmpty
+                              ? 'Your detection settings match the laptop.'
+                              : 'Unsaved changes · Save to apply them to the laptop.',
+                          style: const TextStyle(color: VgColors.muted),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _load,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reload Laptop Settings'),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ),
-          if (_error != null) ...[
-            Text(
-              '$_error Your saved pairing has been kept.',
-              key: const ValueKey('settings-error'),
-            ),
-            TextButton(
-              onPressed: _busy ? null : _load,
-              child: const Text('Retry Settings'),
+                const Text(
+                  'Notification preferences save separately using the existing phone subscription. No remote camera or monitoring controls.',
+                ),
+              ],
             ),
           ],
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error == null
-                  ? _message
-                  : 'Changes were not saved. Retry or refresh.',
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (widget.notifications != null)
-            NotificationSettingsPanel(notifications: widget.notifications!),
-          const Text(
-            'Notification preferences save separately using the existing phone subscription. No remote camera or monitoring controls.',
-          ),
-        ],
+        ),
       ),
     );
   }
